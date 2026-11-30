@@ -23,10 +23,16 @@ Signed builds are attached to [GitHub Releases](https://github.com/marhensa/open
 
 This is the permanent install. A temporary add-on loaded from `about:debugging` disappears every time Firefox/Zen restarts.
 
-Each release also includes `SHA256SUMS`:
+Each release also includes `SHA256SUMS`. On Linux/macOS:
 
 ```sh
 sha256sum -c SHA256SUMS
+```
+
+On Windows (PowerShell), compare the hash manually:
+
+```powershell
+Get-FileHash .\opencode-console-combined-0.1.0.xpi -Algorithm SHA256
 ```
 
 Chrome/Edge have no signed-file flow; use the unpacked folder instead (see below).
