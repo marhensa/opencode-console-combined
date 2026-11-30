@@ -159,6 +159,7 @@ The cycle path requests 24h windows starting at the exact `access.startsAt` and 
 - Chrome: content script only on `https://opencode.ai/console/*`; no host permissions, no background worker.
 - Firefox/Zen: content script plus a background page that only allows paths starting with `/console/api/`; `https://opencode.ai/*` host permission is required for those fetches.
 - No data is sent anywhere except `opencode.ai`. No analytics, no hosted service, no remote storage.
+- The Firefox manifest declares `data_collection_permissions.required: ["none"]` (AMO requirement for new extensions).
 
 ---
 
