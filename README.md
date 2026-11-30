@@ -56,15 +56,25 @@ Outputs:
 - `releases/opencode-console-combined-chrome.zip` — optional packaged copy
 
 ```
-src/                   shared content.js + combined.css
-platform/
-  chrome/manifest.json
-  firefox/manifest.json
-  firefox/background.js
-scripts/build.mjs      copies src + platform, writes zips
-dist/                  generated, gitignored
-releases/              generated, gitignored
-assets/screenshot.jpg
+.
+├── src/
+│   ├── content.js
+│   └── combined.css
+├── platform/
+│   ├── chrome/
+│   │   └── manifest.json
+│   └── firefox/
+│       ├── manifest.json
+│       └── background.js
+├── scripts/
+│   └── build.mjs
+├── assets/
+│   └── screenshot.jpg
+├── dist/                  generated, gitignored
+├── releases/              generated, gitignored
+├── package.json
+├── README.md
+└── .gitignore
 ```
 
 Platform differences are limited to `platform/` and the runtime `api()` path: Firefox fetches through the background page, Chrome falls back to a direct same-origin fetch.
