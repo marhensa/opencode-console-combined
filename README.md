@@ -116,7 +116,7 @@ To update later: bump `version` in `platform/firefox/manifest.json`, rebuild, su
 
 Notes:
 
-- If AMO rejects the ID `opencode-console-combined@local`, change `browser_specific_settings.gecko.id` to something like `opencode-console-combined@yourname` (or a domain you control), rebuild, and resubmit.
+- The add-on ID is `opencode-console-combined@marhensa`. It becomes permanent after the first signing, so decide before submitting.
 - Alternative, if your Zen build still honors it: set `xpinstall.signatures.required = false` in `about:config`, then install the unsigned `.xpi` directly. Many release builds ignore this pref; AMO signing is the reliable route.
 
 ---

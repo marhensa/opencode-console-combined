@@ -5,7 +5,7 @@
   "description": "Adds a Combined tab to the OpenCode Console: Go limits, monthly projection, daily cost, totals and request logs on one page.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "opencode-console-combined@local",
+      "id": "opencode-console-combined@marhensa",
       "strict_min_version": "115.0"
     }
   },
