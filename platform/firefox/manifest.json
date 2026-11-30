@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "OpenCode Console: Combined",
+  "version": "0.1.0",
+  "description": "Adds a Combined tab to the OpenCode Console: Go limits, monthly projection, daily cost, totals and request logs on one page.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "opencode-console-combined@local",
+      "strict_min_version": "115.0"
+    }
+  },
+  "host_permissions": [
+    "https://opencode.ai/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://opencode.ai/console/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "combined.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
