@@ -13,6 +13,26 @@ Both read the Console's own same-origin API with your existing login. No token, 
 
 ---
 
+## Download (Firefox / Zen)
+
+Signed builds are attached to [GitHub Releases](https://github.com/marhensa/opencode-console-combined/releases/latest).
+
+1. Download `opencode-console-combined-<version>.xpi` from the latest release.
+2. `about:addons` → gear → **Install Add-on From File…** → select the `.xpi`.
+3. Restart the browser once to confirm it persists.
+
+This is the permanent install. A temporary add-on loaded from `about:debugging` disappears every time Firefox/Zen restarts.
+
+Each release also includes `SHA256SUMS`:
+
+```sh
+sha256sum -c SHA256SUMS
+```
+
+Chrome/Edge have no signed-file flow; use the unpacked folder instead (see below).
+
+---
+
 ## Repo layout
 
 ```
@@ -75,6 +95,8 @@ After editing `src/`, run the build and reload the extension.
 
 ## Install — Chrome / Edge
 
+Chrome has no signed-file distribution; the only off-store route is loading the folder in Developer mode (or publishing to the Chrome Web Store).
+
 1. `bun run build`.
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Enable **Developer mode**.
@@ -87,6 +109,8 @@ Load unpacked persists across restarts. After editing files, rebuild, click the 
 ---
 
 ## Install — Firefox / Zen (temporary)
+
+For daily use, install the signed `.xpi` from **Download** above — this section is for development only, and the add-on is lost on every browser restart.
 
 1. `bun run build`.
 2. Open `about:debugging#/runtime/this-firefox`.

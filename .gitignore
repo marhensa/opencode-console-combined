@@ -1,5 +1,5 @@
 dist/
 node_modules/
-releases/*.zip
-releases/*.xpi
+releases/*
+!releases/.gitkeep
 *.log
