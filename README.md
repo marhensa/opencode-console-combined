@@ -9,6 +9,8 @@ Two targets, one shared source:
 
 Both read the Console's own same-origin API with your existing login. No token, no separate account, no telemetry.
 
+![Combined dashboard](assets/screenshot.jpg)
+
 ---
 
 ## Repo layout
@@ -24,6 +26,7 @@ platform/
 scripts/build.mjs     copies src + platform, writes zips
 dist/                 generated, gitignored
 releases/             generated .zip / .xpi
+assets/screenshot.jpg README screenshot
 ```
 
 The only platform differences live in `platform/` and in the runtime `api()` path: Firefox uses the background page, Chrome falls back to a direct same-origin fetch.
