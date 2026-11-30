@@ -25,7 +25,7 @@ platform/
   firefox/background.js
 scripts/build.mjs     copies src + platform, writes zips
 dist/                 generated, gitignored
-releases/             generated .zip / .xpi
+releases/             generated .zip
 assets/screenshot.jpg README screenshot
 ```
 
@@ -43,8 +43,7 @@ Produces:
 
 - `dist/chrome/` — load unpacked
 - `dist/firefox/` — temporary add-on
-- `releases/opencode-console-combined-firefox.zip` — AMO upload
-- `releases/opencode-console-combined-firefox.xpi` — copy for manual install
+- `releases/opencode-console-combined-firefox.zip` — AMO upload (AMO returns the signed `.xpi` after signing)
 - `releases/opencode-console-combined-chrome.zip` — optional packaged copy
 
 After editing `src/`, run the build and reload the extension.

@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, rm, copyFile } from "node:fs/promises";
+import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { join, dirname } from "node:path";
 
@@ -39,11 +39,9 @@ const firefox = await target("firefox");
 
 const ffZip = join(releases, "opencode-console-combined-firefox.zip");
 zip(firefox, ffZip);
-await copyFile(ffZip, join(releases, "opencode-console-combined-firefox.xpi"));
 zip(chrome, join(releases, "opencode-console-combined-chrome.zip"));
 
 console.log("built  dist/chrome");
 console.log("built  dist/firefox");
 console.log("wrote  releases/opencode-console-combined-firefox.zip");
-console.log("wrote  releases/opencode-console-combined-firefox.xpi");
 console.log("wrote  releases/opencode-console-combined-chrome.zip");
