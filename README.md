@@ -38,10 +38,9 @@ Chrome has no signed-file flow: load the folder in Developer mode, or publish to
 
 After editing, rebuild and click the reload icon on the extension card.
 
-### Development (temporary)
+### Development (temporary add-on)
 
-- **Firefox/Zen:** `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** → `dist/firefox/manifest.json`.
-- **Chrome/Edge:** load `dist/chrome/` unpacked; reload the card after each rebuild.
+For quick iteration without signing: `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** → `dist/firefox/manifest.json`. It is lost when the browser restarts.
 
 ## Build
 
