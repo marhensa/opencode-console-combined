@@ -2,7 +2,7 @@
 
 A browser extension that adds a **Combined** tab to the OpenCode Console: quota, projection, usage, logs, and pricing context on one page. One shared source builds both targets, and it uses your existing Console session — no token, no second account, no telemetry.
 
-![Combined dashboard](assets/screenshot.jpg)
+![Combined dashboard](assets/dashboard.jpg)
 
 ## Install
 
@@ -69,7 +69,7 @@ Outputs:
 ├── scripts/
 │   └── build.mjs
 ├── assets/
-│   └── screenshot.jpg
+│   └── dashboard.jpg
 ├── dist/                  generated, gitignored
 ├── releases/              generated, gitignored
 ├── package.json
