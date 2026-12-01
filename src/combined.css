@@ -283,7 +283,7 @@ body.ocq-lock { overflow: hidden !important; }
 
 #ocq-combined .ocq-split3 {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: 168px minmax(0, 1.05fr) minmax(0, 1fr);
   gap: 16px;
   height: 220px;
   align-items: stretch;
@@ -321,7 +321,6 @@ body.ocq-lock { overflow: hidden !important; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#ocq-combined .ocq-strip-sub { display: block; color: var(--ocq-faint); font-size: 10px; line-height: 1.25; white-space: nowrap; }
 #ocq-combined .ocq-go { display: flex; flex-direction: column; min-height: 0; }
 #ocq-combined .ocq-go-head { align-items: center; margin-bottom: 2px; flex-wrap: wrap; row-gap: 2px; }
 #ocq-combined .ocq-go-meta { color: var(--ocq-muted); font-size: 11px; white-space: nowrap; }

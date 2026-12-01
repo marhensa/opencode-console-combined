@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OpenCode Console: Combined",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Adds a Combined tab to the OpenCode Console: Go limits, monthly projection, daily cost, totals and request logs on one page.",
   "content_scripts": [
     {

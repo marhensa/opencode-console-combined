@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.2.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.3.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -171,7 +171,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 
 ## Version
 
-`0.1.2` — fix 30d strip label overflow.
+`0.1.3` — compact one-line On pace rail; wider totals rail.
 
 `0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 

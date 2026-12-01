@@ -879,7 +879,7 @@
     body.innerHTML =
       '<div class="ocq-split3">' +
         '<div class="ocq-strip">' +
-          stripItem(scope === 'cycle' ? 'On pace' : 'On pace (cycle)', Math.round(forecastPct) + '%', 'by ' + fmtDate(end), paceClass) +
+          stripItem(scope === 'cycle' ? 'On pace' : 'On pace (cycle)', Math.round(forecastPct) + '%', '', paceClass) +
           stripItem('API value (' + scopeLabel + ')', fmtUsd(totalCost)) +
           stripItem('Requests (' + scopeLabel + ')', fmtInt(totalReq)) +
           stripItem('Tokens (' + scopeLabel + ')', fmtTokens(totalTok)) +
