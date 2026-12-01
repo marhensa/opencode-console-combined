@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.0.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.1.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -83,7 +83,7 @@ Platform differences are limited to `platform/` and the runtime `api()` path: Fi
 
 **Layout**
 - Single-page dashboard: compact header, totals rail, Go card, logs, two charts, and the model table arranged to fit a desktop viewport.
-- **Go card:** 5-hour, weekly, and monthly rows with reset countdowns, a "Renews" date, and the `updated HH:MM:SS · auto 60s` stamp.
+- **Go card:** 5-hour, weekly, and monthly rows with reset countdowns, a local "Renews" date/time down to the second, and the `updated HH:MM:SS · auto 60s` stamp.
 - **Totals rail:** On pace, API value, Requests, Tokens — a centered vertical column beside the Go card, for the current cycle or the last 30 days.
 - **Logs:** last 20 requests in a scrollable card beside the Go card; API value per request, Go estimate on hover.
 
@@ -91,6 +91,7 @@ Platform differences are limited to `platform/` and the runtime `api()` path: Fi
 - **Monthly projection:** anchored to the server's `startsAt`, scaled to the Go meter, with a linear forecast and "On pace for X%".
 - **Two-up:** projection and usage-by-time side by side on wide panels; stacked below 980px.
 - **Usage chart:** API value or tokens; granularity Auto / Hourly / Daily / Weekly / Monthly; y-axis at max / half / zero.
+- **Hourly axis:** the Hourly view covers the last 48 hours; ticks are 24-hour numbers at 3-hour marks, with full time/date in the hover tooltip.
 - **Hover:** one custom tooltip style for both charts — projection shows Used %, that hour/day delta, and Requests; bars show the bucket's value and Requests. No native browser tooltips.
 
 **Data and pricing**
@@ -169,5 +170,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 - [ ] Automated tests for aggregation, cycle windows, formatting
 
 ## Version
+
+`0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 
 `0.1.0` — first AMO signing.

@@ -92,6 +92,12 @@
   function fmtDate(d) {
     return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
+  function fmtDateTime(d) {
+    const dt = new Date(d);
+    const date = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const time = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    return date + ' ' + time;
+  }
   const dayKey = (t) => new Date(t).toISOString().slice(0, 10);
   const dayStartUTC = (d) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 
@@ -203,6 +209,30 @@
     return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
   }
 
+  // The hourly usage endpoint omits buckets with no activity. Drawing only the
+  // returned buckets packs bars together and makes the x-axis skip those hours.
+  function fillHourGaps(days) {
+    if (!days.length) return days;
+    const byHour = new Map();
+    for (const d of days) {
+      const t = Date.parse(String(d.date));
+      if (!isFinite(t)) continue;
+      const hour = Math.floor(t / 3600000) * 3600000;
+      const cur = byHour.get(hour) || { date: new Date(hour).toISOString(), cost: 0, tokens: 0, requests: 0 };
+      cur.cost += d.cost;
+      cur.tokens += Number(d.tokens || 0);
+      cur.requests += Number(d.requests || 0);
+      byHour.set(hour, cur);
+    }
+    if (!byHour.size) return days;
+    const hours = Array.from(byHour.keys()).sort((a, b) => a - b);
+    const out = [];
+    for (let t = hours[0]; t <= hours[hours.length - 1]; t += 3600000) {
+      out.push(byHour.get(t) || { date: new Date(t).toISOString(), cost: 0, tokens: 0, requests: 0 });
+    }
+    return out;
+  }
+
   function fmtBucket(dateStr, mode, short) {
     const s = String(dateStr);
     if (mode === 'hour') return fmtHour(s);
@@ -281,10 +311,32 @@
       const xx = L + i * step + (step - bw) / 2;
       return '<rect x="' + xx.toFixed(1) + '" y="' + y(v).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" class="ocq-barrect" rx="1"/>';
     }).join('');
-    const every = Math.max(1, Math.ceil(days.length / 6));
-    const labels = days.map((d, i) => (i % every === 0 || i === days.length - 1)
-      ? '<text x="' + (L + i * step + step / 2).toFixed(1) + '" y="' + (H - 4) + '" class="ocq-axis" text-anchor="middle">' +
-        esc(fmtBucket(d.date, granularity, true)) + '</text>'
+    // Hourly ticks are just 24-hour numbers at 3-hour marks (6-hour on very
+    // long cycles): no dates, and no label for every bar. Other granularities
+    // keep a handful of evenly spaced date labels, including first and last.
+    let labelIdx;
+    if (granularity === 'hour' && days.length > 1) {
+      const everyHours = days.length > 60 ? 6 : 3;
+      labelIdx = days.map((d, i) => [i, new Date(d.date).getHours()])
+        .filter(([, h]) => h % everyHours === 0)
+        .map(([i]) => i);
+      if (labelIdx.length > 16) {
+        const skip = Math.ceil(labelIdx.length / 16);
+        labelIdx = labelIdx.filter((_, k) => k % skip === 0);
+      }
+      if (!labelIdx.length) labelIdx = [0];
+    } else {
+      const labelCount = Math.min(6, days.length);
+      labelIdx = labelCount === 1 ? [0]
+        : Array.from({ length: labelCount }, (_, k) => Math.round(k * (days.length - 1) / (labelCount - 1)));
+    }
+    const labeled = new Set(labelIdx);
+    const firstIdx = labelIdx[0];
+    const lastIdx = labelIdx[labelIdx.length - 1];
+    const labels = days.map((d, i) => labeled.has(i)
+      ? '<text x="' + (L + i * step + step / 2).toFixed(1) + '" y="' + (H - 4) + '" class="ocq-axis" text-anchor="' +
+        (i === firstIdx && i !== lastIdx ? 'start' : i === lastIdx && i !== firstIdx ? 'end' : 'middle') + '">' +
+        esc(granularity === 'hour' ? String(new Date(d.date).getHours()) : fmtBucket(d.date, granularity, true)) + '</text>'
       : '').join('');
     const maxLabel = '<text x="0" y="' + (y(max) + 4).toFixed(1) + '" class="ocq-axis">' + fmt(max) + '</text>';
     const midLabel = '<text x="0" y="' + (y(max / 2) + 4).toFixed(1) + '" class="ocq-axis">' + fmt(max / 2) + '</text>';
@@ -736,6 +788,10 @@
     } else if (granularity === 'week' || granularity === 'month') {
       chartDays = aggregate(chartDays, granularity);
     }
+    if (granularity === 'hour') {
+      chartDays = fillHourGaps(chartDays);
+      if (chartDays.length > 48) chartDays = chartDays.slice(-48);
+    }
 
     const logs = (d.logs && d.logs.items) || [];
     const range = d.range || { from: '', to: '' };
@@ -814,9 +870,11 @@
 
     const peak = peakNow();
     const chartLabel = granularity === 'hour' ? 'Hourly' : granularity === 'week' ? 'Weekly' : granularity === 'month' ? 'Monthly' : 'Daily';
-    const chartSub = scope === 'cycle'
-      ? ((usage.partial ? 'This Go cycle · first day includes pre-reset hours' : 'This Go cycle · since reset') + (granularity === 'hour' ? ' · local time' : ''))
-      : ('Last 30 days · ' + fmtDate(range.from + 'T00:00:00Z') + ' – ' + fmtDate(range.to + 'T00:00:00Z'));
+    const chartSub = granularity === 'hour'
+      ? 'Last 48 hours · local time'
+      : scope === 'cycle'
+        ? (usage.partial ? 'This Go cycle · first day includes pre-reset hours' : 'This Go cycle · since reset')
+        : ('Last 30 days · ' + fmtDate(range.from + 'T00:00:00Z') + ' – ' + fmtDate(range.to + 'T00:00:00Z'));
 
     body.innerHTML =
       '<div class="ocq-split3">' +
@@ -828,7 +886,7 @@
         '</div>' +
         '<div class="ocq-card ocq-go">' +
           '<div class="ocq-card-head ocq-go-head">' +
-            '<div class="ocq-go-title"><span class="ocq-go-name">Go</span><span class="ocq-sub">Renews ' + esc(fmtDate(end)) + '</span></div>' +
+            '<div class="ocq-go-title"><span class="ocq-go-name">Go</span><span class="ocq-sub">Renews ' + esc(fmtDateTime(end)) + '</span></div>' +
             '<div class="ocq-go-meta" data-ocq-tip="Auto-refreshes every 60 seconds while open"><span id="ocq-updated">updated --</span> · auto 60s</div>' +
           '</div>' +
           '<div class="ocq-plan">' +
@@ -847,7 +905,6 @@
               '<h2 class="ocq-h2">Monthly ' + fmtPct(usedPct) + ' used</h2>' +
               '<div class="ocq-sub">Go usage · ' + esc(fmtUsd(mcToUsd(used))) + ' of ' + esc(fmtUsd(mcToUsd(limit))) +
                 (scope === 'cycle' ? ' · Real API value ' + esc(fmtUsd(totalCost)) : '') +
-                ' · Renews ' + esc(fmtDate(end)) +
                 ' · <span class="' + paceClass + '">On pace for ' + Math.round(forecastPct) + '%</span></div>' +
             '</div>' +
           '</div>' +
