@@ -593,11 +593,6 @@
     const usedEl = parts.rows[0].val;
     const deltaEl = parts.rows[1].val;
     const reqEl = parts.rows[2].val;
-    for (const r of parts.rows) r.row.style.display = '';
-    parts.rows[0].key.textContent = 'Used';
-    parts.rows[1].key.textContent = geo.hourly ? 'That hour' : 'That day';
-    parts.rows[2].key.textContent = 'Requests';
-
     const nearest = (x) => {
       let lo = 0;
       let hi = geo.xs.length - 1;
@@ -622,12 +617,43 @@
         tip.style.display = 'none';
         return;
       }
+      const fc = geo.forecast;
+      if (fc && p.x > fc.startX) {
+        const f = Math.max(0, Math.min(1, (p.x - fc.startX) / Math.max(1, fc.endX - fc.startX)));
+        const pct = fc.startPct + (fc.endPct - fc.startPct) * f;
+        const px = fc.startX + (fc.endX - fc.startX) * f;
+        const py = geo.top + (1 - Math.min(pct, geo.maxPct) / geo.maxPct) * (geo.bottom - geo.top);
+        const t = new Date(fc.startT + (fc.endT - fc.startT) * f);
+        state.hoverSvg = svg;
+        parts.rows[0].row.style.display = '';
+        parts.rows[1].row.style.display = '';
+        parts.rows[2].row.style.display = 'none';
+        parts.rows[0].key.textContent = 'Forecast';
+        parts.rows[1].key.textContent = 'Daily average';
+        dateEl.textContent = t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · Forecast';
+        usedEl.textContent = pct.toFixed(1) + '%';
+        deltaEl.textContent = '+' + fc.daily.toFixed(1) + '%';
+        group.style.display = '';
+        line.setAttribute('x1', px.toFixed(1));
+        line.setAttribute('x2', px.toFixed(1));
+        dot.setAttribute('cx', px.toFixed(1));
+        dot.setAttribute('cy', py.toFixed(1));
+        dot.classList.add('forecast');
+        tip.style.display = 'block';
+        placeChartTip(tip, e);
+        return;
+      }
       const i = nearest(p.x);
       const s = geo.series[i];
       if (!s) return;
       state.hoverSvg = svg;
+      for (const r of parts.rows) r.row.style.display = '';
+      parts.rows[0].key.textContent = 'Used';
+      parts.rows[1].key.textContent = geo.hourly ? 'That hour' : 'That day';
+      parts.rows[2].key.textContent = 'Requests';
       const px = geo.xs[i];
       const py = geo.ys[i];
+      dot.classList.remove('forecast');
       group.style.display = '';
       line.setAttribute('x1', px.toFixed(1));
       line.setAttribute('x2', px.toFixed(1));
@@ -665,12 +691,6 @@
     const dateEl = parts.dateEl;
     const valueEl = parts.rows[0].val;
     const reqEl = parts.rows[1].val;
-    parts.rows[0].row.style.display = '';
-    parts.rows[1].row.style.display = '';
-    parts.rows[2].row.style.display = 'none';
-    parts.rows[0].key.textContent = geo.metric === 'tokens' ? 'Tokens' : 'API value';
-    parts.rows[1].key.textContent = 'Requests';
-
     const clear = () => {
       for (const b of bars) b.classList.remove('on');
       tip.style.display = 'none';
@@ -691,6 +711,11 @@
       const day = geo.days[i];
       if (!day) return;
       state.hoverSvg = svg;
+      parts.rows[0].row.style.display = '';
+      parts.rows[1].row.style.display = '';
+      parts.rows[2].row.style.display = 'none';
+      parts.rows[0].key.textContent = geo.metric === 'tokens' ? 'Tokens' : 'API value';
+      parts.rows[1].key.textContent = 'Requests';
       bars.forEach((b, j) => b.classList.toggle('on', j === i));
       dateEl.textContent = geo.granularity === 'hour'
         ? new Date(day.date).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -715,6 +740,7 @@
     const meters = access.meters || {};
     const month = meters.month || {};
     const limit = Number(month.limitMicroCents || 0);
+    const limitUsd = mcToUsd(limit);
     const used = Number(month.usedMicroCents || 0);
     const usedPct = pctOf(used, limit);
     const start = access.startsAt ? new Date(access.startsAt) : new Date();
@@ -725,27 +751,20 @@
     const dailyArr = Array.isArray(usage.daily) ? usage.daily : [];
     const modelItems = (usage.models && usage.models.items) || [];
 
+    // The native Console projection is built from /activity/go daily rows,
+    // not from the hourly cost-by-day windows used by the bar chart.
+    const dailyRows = (d.activity && d.activity.daily) || [];
+    const byDay = new Map(dailyRows.map((x) => [x.date, x]));
+    const startDay = dayStartUTC(start);
+    const todayDay = dayStartUTC(new Date());
+    const endDay = dayStartUTC(end);
     let series = [];
-    if (usage.hourly && dailyArr.length) {
-      let cum = 0;
-      series = dailyArr.map((x) => {
-        const cost = mcToUsd(x.totalCostMicroCents);
-        cum += cost;
-        return { t: Date.parse(x.date), cost, cum, tokens: Number(x.totalTokens), requests: Number(x.totalRequests) };
-      }).filter((p) => isFinite(p.t));
-    } else {
-      const dailyRows = (d.activity && d.activity.daily) || [];
-      const byDay = new Map(dailyRows.map((x) => [x.date, x]));
-      const startDay = dayStartUTC(start);
-      const todayDay = dayStartUTC(new Date());
-      const endDay = dayStartUTC(end);
-      let cum = 0;
-      for (let t = startDay; t <= Math.min(todayDay, endDay); t += 86400000) {
-        const row = byDay.get(dayKey(t));
-        const cost = row ? mcToUsd(row.totalCostMicroCents) : 0;
-        cum += cost;
-        series.push({ t, cost, cum, tokens: row ? Number(row.totalTokens) : 0, requests: row ? Number(row.totalRequests) : 0 });
-      }
+    let cum = 0;
+    for (let t = startDay; t <= Math.min(todayDay, endDay); t += 86400000) {
+      const row = byDay.get(dayKey(t));
+      const cost = row ? mcToUsd(row.totalCostMicroCents) : 0;
+      cum += cost;
+      series.push({ t, cost, cum, tokens: row ? Number(row.totalTokens) : 0, requests: row ? Number(row.totalRequests) : 0 });
     }
     if (!series.length) series.push({ t: start.getTime(), cost: 0, cum: 0, tokens: 0, requests: 0 });
     const lastCum = series[series.length - 1].cum;
@@ -908,7 +927,7 @@
                 ' · <span class="' + paceClass + '">On pace for ' + Math.round(forecastPct) + '%</span></div>' +
             '</div>' +
           '</div>' +
-          chartSvg(series, limit, start, end, forecastPct) +
+          chartSvg(series, limitUsd, start, end, forecastPct) +
           '<div class="ocq-foot"><span>Averaging ' + avgPerDay.toFixed(1) + '% a day</span>' +
             '<span class="ocq-legend"><i class="ocq-key ocq-key-usage"></i>Usage <i class="ocq-key ocq-key-forecast"></i>Forecast <i class="ocq-key ocq-key-limit"></i>Monthly limit</span>' +
           '</div>' +
@@ -944,16 +963,28 @@
       const CW = 832, CH = 245, CL = 35, CR = 8, CT = 10, CB = 18;
       const maxPct = Math.max(150, forecastPct + 5);
       const spanMs = Math.max(1, end.getTime() - start.getTime());
+      const xs = series.map((s) => CL + ((s.t - start.getTime()) / spanMs) * (CW - CL - CR));
+      const ys = series.map((s) => CT + (1 - Math.min(limitUsd ? (s.cum / limitUsd) * 100 : 0, maxPct) / maxPct) * (CH - CT - CB));
       proj.__ocq = {
         series: series,
-        limit: limit,
-        hourly: !!usage.hourly,
+        limit: limitUsd,
+        hourly: false,
         left: CL,
         right: CW - CR,
         top: CT,
         bottom: CH - CB,
-        xs: series.map((s) => CL + ((s.t - start.getTime()) / spanMs) * (CW - CL - CR)),
-        ys: series.map((s) => CT + (1 - Math.min(limit ? (s.cum / limit) * 100 : 0, maxPct) / maxPct) * (CH - CT - CB)),
+        maxPct: maxPct,
+        xs: xs,
+        ys: ys,
+        forecast: {
+          startX: xs[xs.length - 1],
+          endX: CW - CR,
+          startT: series[series.length - 1].t,
+          endT: end.getTime(),
+          startPct: usedPct,
+          endPct: forecastPct,
+          daily: avgPerDay,
+        },
       };
       bindProjectionHover(proj, tipParts);
     }

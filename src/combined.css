@@ -394,6 +394,7 @@ body.ocq-lock { overflow: hidden !important; }
 #ocq-combined .ocq-hover-layer { fill: transparent; pointer-events: all; }
 #ocq-combined .ocq-hover-line { stroke: var(--ocq-faint); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
 #ocq-combined .ocq-hover-dot { fill: var(--ocq-ok); stroke: var(--ocq-bg); stroke-width: 1.5; pointer-events: none; }
+#ocq-combined .ocq-hover-dot.forecast { fill: var(--ocq-warn); }
 #ocq-combined .ocq-tip {
   position: fixed;
   z-index: 2147483600;
