@@ -821,13 +821,22 @@
     const forecastPct = usedPct + avgPerDay * remainingDays;
     const paceClass = forecastPct >= 100 ? 'ocq-danger' : forecastPct >= 85 ? 'ocq-orange' : forecastPct >= 70 ? 'ocq-warn' : 'ocq-ok';
 
-    const totalCost = summary ? mcToUsd(summary.totalCostMicroCents) : (used ? mcToUsd(used) : lastCum);
-    const totalReq = summary ? Number(summary.totalRequests) : series.reduce((a, s) => a + s.requests, 0);
-    const totalTok = dailyArr.length
-      ? dailyArr.reduce((a, x) => a + Number(x.totalTokens || 0), 0)
-      : (summary
-        ? (Number(summary.totalInputTokens) + Number(summary.totalOutputTokens) + Number(summary.totalCacheReadTokens) + Number(summary.totalCacheWrite5mTokens) + Number(summary.totalCacheWrite1hTokens))
-        : series.reduce((a, s) => a + s.tokens, 0));
+    // Totals must come from the same filtered model list the table shows.
+    // summary/date-range queries include pre-reset usage, so they disagree.
+    const totalCost = modelItems.length
+      ? modelItems.reduce((a, m) => a + mcToUsd(m.totalCostMicroCents), 0)
+      : (summary ? mcToUsd(summary.totalCostMicroCents) : (used ? mcToUsd(used) : lastCum));
+    const totalReq = modelItems.length
+      ? modelItems.reduce((a, m) => a + Number(m.totalRequests || 0), 0)
+      : (summary ? Number(summary.totalRequests) : series.reduce((a, s) => a + s.requests, 0));
+    const totalTok = modelItems.length
+      ? modelItems.reduce((a, m) => a + Number(m.totalInputTokens || 0) + Number(m.totalOutputTokens || 0) +
+          Number(m.totalCacheReadTokens || 0) + Number(m.totalCacheWrite5mTokens || 0) + Number(m.totalCacheWrite1hTokens || 0), 0)
+      : (dailyArr.length
+        ? dailyArr.reduce((a, x) => a + Number(x.totalTokens || 0), 0)
+        : (summary
+          ? (Number(summary.totalInputTokens) + Number(summary.totalOutputTokens) + Number(summary.totalCacheReadTokens) + Number(summary.totalCacheWrite5mTokens) + Number(summary.totalCacheWrite1hTokens))
+          : series.reduce((a, s) => a + s.tokens, 0)));
 
     let chartDays = dailyArr.map((x) => ({
       date: String(x.date),
