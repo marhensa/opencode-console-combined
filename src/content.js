@@ -475,7 +475,9 @@
         (userId ? '&userId=' + encodeURIComponent(userId) : '') + '&includeLegacyKeys=true';
       const [activity, summary, daily, models, logs] = await Promise.all([
         safe(api('/console/api/activity/go')),
-        cycleData ? Promise.resolve(cycleData.summary) : safe(api('/console/api/usage/summary?' + q)),
+        // Keep totals on the same date-range query as usage/models so the
+        // cards and the per-model table agree (the 24h windows undercount).
+        safe(api('/console/api/usage/summary?' + q)),
         cycleData ? Promise.resolve(cycleData.daily) : safe(api('/console/api/usage/cost-by-day?' + q + '&bucket=day')),
         // usage/models ignores an ISO 24h "since" and drops early-cycle models
         // (e.g. GLM-5.4). Always query the full selected date range instead.
@@ -886,8 +888,6 @@
       '<div class="ocq-logs ocq-logs-scroll">' + logRows + '</div>' +
     '</div>';
 
-    const goEst = modelItems.map((m) => mcToUsd(m.totalCostMicroCents) / goRatioFor(m.model));
-
     const modelRows = modelItems.map((m, i) => {
       const cw = Number(m.totalCacheWrite5mTokens) + Number(m.totalCacheWrite1hTokens);
       return '<tr>' +
@@ -898,7 +898,6 @@
         '<td class="num">' + fmtTokens(cw) + '</td>' +
         '<td class="num">' + fmtTokens(m.totalOutputTokens) + '</td>' +
         '<td class="num">' + fmtUsd(mcToUsd(m.totalCostMicroCents)) + '</td>' +
-        '<td class="num" data-ocq-tip="Estimated: API value divided by the plan per-model ratio, scaled to the Go meter.">' + fmtUsd(goEst[i] || 0) + '</td>' +
       '</tr>';
     }).join('');
 
@@ -972,8 +971,8 @@
       '<div class="ocq-card">' +
         '<div class="ocq-card-head"><div><h2 class="ocq-h2">Usage by model</h2><div class="ocq-sub">' + esc(scopeText) + ' · by cost</div></div></div>' +
         '<div class="ocq-table-wrap"><table class="ocq-table">' +
-          '<thead><tr><th>Model</th><th class="num">Requests</th><th class="num">Input</th><th class="num">Cache read</th><th class="num">Cache write</th><th class="num">Output</th><th class="num">API value</th><th class="num" data-ocq-tip="Estimated: API value divided by the plan per-model ratio. Not billed data.">Go usage (est.)</th></tr></thead>' +
-          '<tbody>' + (modelRows || '<tr><td colspan="8" class="ocq-empty">No model data.</td></tr>') + '</tbody>' +
+          '<thead><tr><th>Model</th><th class="num">Requests</th><th class="num">Input</th><th class="num">Cache read</th><th class="num">Cache write</th><th class="num">Output</th><th class="num">API value</th></tr></thead>' +
+          '<tbody>' + (modelRows || '<tr><td colspan="7" class="ocq-empty">No model data.</td></tr>') + '</tbody>' +
         '</table></div>' +
       '</div>' +
 

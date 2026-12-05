@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.5.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.6.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -98,7 +98,7 @@ Platform differences are limited to `platform/` and the runtime `api()` path: Fi
 - **Hover:** one custom tooltip style for both charts — projection shows Used %, that hour/day delta, and Requests; bars show the bucket's value and Requests. No native browser tooltips.
 
 **Data and pricing**
-- **Usage by model:** requests, input, cache read, cache write, output, API value, and estimated Go usage.
+- **Usage by model:** requests, input, cache read, cache write, output, and API value.
 - **On pace colors:** green / yellow / orange / red at <70 / 70–84 / 85–99 / ≥100%.
 - **DeepSeek badge:** only when DeepSeek is in your top 5 models by cost. Off-peak `DeepSeek [Off-peak] 50% price off`; peak `DeepSeek [Peak] normal 1x price`. Hover shows the peak window in your local timezone.
 - **24-hour times** in the peak window, chart axes, tooltips, and refresh stamp.
@@ -129,7 +129,6 @@ The cycle view requests 24h windows starting at the exact `access.startsAt` and 
 - Money is **microCents**: `100,000,000 = $1`.
 - **API value** — list-price equivalent from the Console.
 - **Go usage** — billed/allowance usage; a different unit, so the two dollar figures do not match by design.
-- **Go usage (est.)** — API value ÷ the plan's per-model ratio (DeepSeek `100/60`, GLM-5.3 `200/60`, GPT-6 Luna `15/60`, fallback `2`). Not billed data.
 
 ## Releasing (maintainers)
 
@@ -174,7 +173,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 
 ## Version
 
-`0.1.5` — GLM-5.4 and full Go ratio map from the pricing page.
+`0.1.6` — totals aligned with model table; removed misleading Go estimate column.
 
 `0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 
