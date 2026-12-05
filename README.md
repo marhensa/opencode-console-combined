@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.4.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.5.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -55,6 +55,8 @@ Outputs:
 - `releases/opencode-console-combined-firefox.zip` — AMO upload
 - `releases/opencode-console-combined-chrome.zip` — optional packaged copy
 
+Go-estimate ratios come from <https://opencode.ai/console/go>. Run `bun run check:ratios` after pricing changes — it compares `MODEL_RATIOS` against that page and reports missing or mismatched models.
+
 ```
 .
 ├── src/
@@ -67,7 +69,8 @@ Outputs:
 │       ├── manifest.json
 │       └── background.js
 ├── scripts/
-│   └── build.mjs
+│   ├── build.mjs
+│   └── check-ratios.mjs
 ├── assets/
 │   └── dashboard.jpg
 ├── dist/                  generated, gitignored
@@ -171,7 +174,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 
 ## Version
 
-`0.1.4` — projection matches Console data; forecast hover.
+`0.1.5` — GLM-5.4 and full Go ratio map from the pricing page.
 
 `0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 

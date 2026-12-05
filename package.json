@@ -1,9 +1,10 @@
 {
   "name": "opencode-console-combined",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun run scripts/build.mjs"
+    "build": "bun run scripts/build.mjs",
+    "check:ratios": "bun run scripts/check-ratios.mjs"
   }
 }

@@ -170,14 +170,38 @@
     return items.slice(0, 5).some((m) => /deepseek/i.test(String(m.model || '') + ' ' + String(m.provider || '')));
   }
 
+  // API value per $60 of Go allowance, from https://opencode.ai/console/go
+  // Verify with: bun run check:ratios
   const MODEL_RATIOS = {
     'deepseek-v4.1-flash': 100 / 60,
+    'deepseek-v4-pro': 15 / 60,
+    'glm-5.4': 15 / 60,
     'glm-5.3': 200 / 60,
     'glm-5.3-flash': 60 / 60,
+    'hy4-flash': 100 / 60,
+    'hy4': 60 / 60,
+    'hy4-preview': 30 / 60,
+    'hy3': 60 / 60,
     'gpt-6-luna': 15 / 60,
-    'claude-haiku-5.5': 15 / 60,
+    'gpt-5.6-luna': 15 / 60,
+    'kimi-k3': 15 / 60,
+    'kimi-k3.1-pro': 60 / 60,
+    'gemini-4-argon': 15 / 60,
+    'qwen3.8-max': 15 / 60,
+    'qwen4-max': 15 / 60,
+    'qwen3.7-plus': 60 / 60,
     'qwen3.8-flash': 30 / 60,
+    'grok-4.7': 15 / 60,
+    'step-5': 15 / 60,
+    'minimax-m4': 15 / 60,
+    'minimax-m3': 60 / 60,
+    'minimax-m3.1-flash': 20 / 60,
+    'mimo-v2.6-pro': 15 / 60,
     'mimo-v2.6-flash': 60 / 60,
+    'claude-haiku-5.5': 15 / 60,
+    'claude-haiku-5-5': 15 / 60,
+    'longcat-2.5': 60 / 60,
+    'muse-spark-1.2-contributor': 60 / 60,
     'muse-spark-1.3-contributor': 60 / 60,
   };
   function goRatioFor(model) {
@@ -453,7 +477,9 @@
         safe(api('/console/api/activity/go')),
         cycleData ? Promise.resolve(cycleData.summary) : safe(api('/console/api/usage/summary?' + q)),
         cycleData ? Promise.resolve(cycleData.daily) : safe(api('/console/api/usage/cost-by-day?' + q + '&bucket=day')),
-        cycleData ? Promise.resolve(cycleData.models) : safe(api('/console/api/usage/models?' + q + '&page=1&pageSize=50&costOrder=desc')),
+        // usage/models ignores an ISO 24h "since" and drops early-cycle models
+        // (e.g. GLM-5.4). Always query the full selected date range instead.
+        safe(api('/console/api/usage/models?' + q + '&page=1&pageSize=50&costOrder=desc')),
         safe(api('/console/api/request-logs?since=' + (Date.now() - 7 * 86400000) + '&category=inference&limit=20')),
       ]);
       state.data = {
