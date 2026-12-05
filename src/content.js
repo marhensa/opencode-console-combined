@@ -484,6 +484,22 @@
         safe(api('/console/api/usage/models?' + q + '&page=1&pageSize=50&costOrder=desc')),
         safe(api('/console/api/request-logs?since=' + (Date.now() - 7 * 86400000) + '&category=inference&limit=20')),
       ]);
+      // The date-range query includes the whole reset day, so a model used
+      // only BEFORE the exact reset time (e.g. GLM-5.3 on Nov 29) leaks in.
+      // Drop models whose totals are entirely from that first day.
+      if (scope === 'cycle' && cycleStart && models && Array.isArray(models.items)) {
+        const firstQ = 'range=30d&from=' + fromStr + '&to=' + fromStr +
+          (userId ? '&userId=' + encodeURIComponent(userId) : '') + '&includeLegacyKeys=true';
+        const firstModels = await safe(api('/console/api/usage/models?' + firstQ + '&page=1&pageSize=50&costOrder=desc'));
+        if (firstModels && Array.isArray(firstModels.items)) {
+          const firstByModel = new Map(firstModels.items.map((m) => [m.model, m]));
+          models.items = models.items.filter((m) => {
+            const f = firstByModel.get(m.model);
+            return !(f && String(f.totalCostMicroCents) === String(m.totalCostMicroCents) && String(f.totalRequests) === String(m.totalRequests));
+          });
+        }
+      }
+
       state.data = {
         status,
         activity,
