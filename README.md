@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.8.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.11.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -173,7 +173,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 
 ## Version
 
-`0.1.8` — cards, subtitle, and model table all use the same filtered cycle data.
+`0.1.11` — fixed render crash; Cycle Hourly restored (Auto uses last 48 hours).
 
 `0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 

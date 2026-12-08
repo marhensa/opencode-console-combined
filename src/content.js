@@ -478,7 +478,12 @@
         // Keep totals on the same date-range query as usage/models so the
         // cards and the per-model table agree (the 24h windows undercount).
         safe(api('/console/api/usage/summary?' + q)),
-        cycleData ? Promise.resolve(cycleData.daily) : safe(api('/console/api/usage/cost-by-day?' + q + '&bucket=day')),
+        // Day buckets for Daily/Weekly/Monthly. The chunked 24h windows
+        // silently dropped early days from the Cycle chart, so they are no
+        // longer used for daily views. Hourly (see usage.hourlyDaily below)
+        // still uses the windowed cycleData. Both datasets are loaded so
+        // switching granularity in Cycle is a render-only change.
+        safe(api('/console/api/usage/cost-by-day?' + q + '&bucket=day')),
         // usage/models ignores an ISO 24h "since" and drops early-cycle models
         // (e.g. GLM-5.4). Always query the full selected date range instead.
         safe(api('/console/api/usage/models?' + q + '&page=1&pageSize=50&costOrder=desc')),
@@ -508,6 +513,8 @@
           daily,
           models,
           hourly: !!(cycleData && cycleData.hourly),
+          hourlyDaily: cycleData ? cycleData.daily : null,
+          cycleStart: cycleStart ? cycleStart.toISOString() : null,
           partial: !!(cycleData && cycleData.partial),
         },
         logs,
@@ -794,6 +801,7 @@
     const summary = usage.summary || null;
     const dailyArr = Array.isArray(usage.daily) ? usage.daily : [];
     const modelItems = (usage.models && usage.models.items) || [];
+    const scope = state.scope || 'cycle';
 
     // The native Console projection is built from /activity/go daily rows,
     // not from the hourly cost-by-day windows used by the bar chart.
@@ -838,7 +846,14 @@
           ? (Number(summary.totalInputTokens) + Number(summary.totalOutputTokens) + Number(summary.totalCacheReadTokens) + Number(summary.totalCacheWrite5mTokens) + Number(summary.totalCacheWrite1hTokens))
           : series.reduce((a, s) => a + s.tokens, 0)));
 
-    let chartDays = dailyArr.map((x) => ({
+    // Auto picks Hourly only for a young cycle (<= 48 hourly points);
+    // explicit Hourly shows the last 48 hours (sliced below).
+    const hourlyArr = Array.isArray(usage.hourlyDaily) ? usage.hourlyDaily : [];
+    const wantHourly = !!(usage.hourly && hourlyArr.length &&
+      (state.granularity === 'hour' ||
+        ((state.granularity || 'auto') === 'auto' && hourlyArr.length <= 48)));
+    const chartSource = wantHourly ? hourlyArr : dailyArr;
+    let chartDays = chartSource.map((x) => ({
       date: String(x.date),
       cost: mcToUsd(x.totalCostMicroCents),
       tokens: Number(x.totalTokens),
@@ -850,10 +865,29 @@
       chartDays = (billScope.daily || []).map((x) => ({ date: x.date, cost: mcToUsd(x.totalCostMicroCents), tokens: 0, requests: Number(x.totalRequests || 0) }));
     }
 
+    // Option 2: day-bucket data includes the whole reset day. Subtract
+    // pre-reset usage from the first bar using /activity/go, which mirrors
+    // the native chart, so the cycle bar starts at the reset instant.
+    if (scope === 'cycle' && usage.cycleStart && chartDays.length) {
+      const firstKey = new Date(usage.cycleStart).toISOString().slice(0, 10);
+      const dailyRows = (d.activity && d.activity.daily) || [];
+      const dayRow = dailyRows.find((x) => x.date === firstKey);
+      const postReset = dailyRows
+        .filter((x) => x.date === firstKey)
+        .reduce((a, x) => a + (mcToUsd(x.totalCostMicroCents) || 0), 0);
+      const target = chartDays.find((x) => x.date === firstKey);
+      const actTarget = dayRow ? mcToUsd(dayRow.totalCostMicroCents) || 0 : 0;
+      if (target) {
+        const pre = Math.max(0, target.cost - postReset);
+        target.cost = Math.max(0, target.cost - pre);
+        target.preReset = pre;
+      }
+    }
+
     if (state.granularity === 'hour' && !usage.hourly) state.granularity = 'auto';
     let granularity = state.granularity || 'auto';
     if (granularity === 'auto') {
-      granularity = usage.hourly && chartDays.length > 0 && chartDays.length <= 48 ? 'hour' : 'day';
+      granularity = wantHourly ? 'hour' : 'day';
     }
     if (granularity === 'day') {
       chartDays = aggregate(chartDays, 'day');
@@ -868,7 +902,6 @@
     const logs = (d.logs && d.logs.items) || [];
     const range = d.range || { from: '', to: '' };
     const metric = state.metric || 'cost';
-    const scope = state.scope || 'cycle';
     const scopeLabel = scope === 'cycle' ? 'cycle' : '30d';
     const scopeText = scope === 'cycle' ? 'This Go cycle' : 'Last 30 days';
     syncScope();
