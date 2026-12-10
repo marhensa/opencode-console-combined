@@ -116,13 +116,13 @@ All calls are same-origin to `https://opencode.ai` with `x-org-id` from the Cons
 | Endpoint | Used for |
 | --- | --- |
 | `GET /console/api/go/status` | 5h/weekly/monthly meters, limits, `startsAt`, `resetsAt`, `subscriberUserId` |
-| `GET /console/api/activity/go` | fallback daily series for the projection |
-| `GET /console/api/usage/summary` | totals; `range=24h&since=…` for cycle, `range=30d&from=…&to=…` for 30d |
-| `GET /console/api/usage/cost-by-day` | chart bars; `bucket=hour` for cycle, `bucket=day` for 30d |
+| `GET /console/api/activity/go` | daily series for the monthly projection (scaled to the Go meter); also used to correct the first Cycle daily bar |
+| `GET /console/api/usage/summary` | fallback totals; always `range=30d&from=…&to=…` (from `access.startsAt` for Cycle, last 30 days for 30d). Displayed totals are derived from the filtered model list, so the cards and the table agree |
+| `GET /console/api/usage/cost-by-day` | chart bars; `bucket=day` full-range for Daily/Weekly/Monthly in both scopes, plus `bucket=hour` 24h windows for Cycle Hourly. Both Cycle datasets are loaded, so switching granularity is render-only |
 | `GET /console/api/usage/models` | model table and the top-5 DeepSeek check |
 | `GET /console/api/request-logs` | Logs |
 
-The cycle view requests 24h windows starting at the exact `access.startsAt` and sums them, so pre-reset usage is excluded. A failed window is marked "first day includes pre-reset hours". The 30d view is date-based.
+Cycle Hourly requests 24h `bucket=hour` windows starting at the exact `access.startsAt` (via `loadCycle`) and merges them, so pre-reset usage is excluded; if a window fails, the chart subtitle is marked "first day includes pre-reset hours". Cycle Daily uses one full-range `bucket=day` query instead: because a date query includes the whole reset day, the first bar is corrected against `/activity/go`, and models used only before the exact reset (first-day totals exactly equal full-cycle totals) are dropped from the model table and totals. The 30d view is date-based with no correction.
 
 ## Units
 
@@ -135,7 +135,7 @@ The cycle view requests 24h windows starting at the exact `access.startsAt` and 
 - **Firefox/Zen:** submit `releases/opencode-console-combined-firefox.zip` to [AMO](https://addons.mozilla.org/developers/) as **On your own** (unlisted) or **On this site** (listed). AMO returns the signed `.xpi`; attach it to a GitHub Release with `SHA256SUMS`.
 - **Switch unlisted → listed:** existing add-on → **Manage Status & Versions** → **Upload a New Version** → **Change** → **On this site**. Do not use "Submit a New Add-on".
 - **ID:** `opencode-console-combined@marhensa`, permanent after the first signing.
-- **Updates:** bump `version` in `platform/firefox/manifest.json`, rebuild, submit.
+- **Updates:** bump `version` in `platform/firefox/manifest.json`, `platform/chrome/manifest.json`, and `package.json` (plus the README version/hash examples), rebuild, submit. AMO rejects duplicate versions.
 - **Chrome:** optional Chrome Web Store listing ($5 developer account) from `releases/opencode-console-combined-chrome.zip`.
 
 ## Privacy and permissions
@@ -150,7 +150,7 @@ The cycle view requests 24h windows starting at the exact `access.startsAt` and 
 - Internal Console endpoints, not a public API; they can change.
 - Per-request Go cost is not exposed; log Go values are estimates.
 - 30d Hourly is disabled; weekly/monthly are client-side aggregates.
-- Cycle data is hourly; the window boundary is exact to the second.
+- Cycle Hourly comes from 24h windows anchored at the exact `access.startsAt`; Cycle Daily/Weekly/Monthly use day buckets with the first day corrected (see Data sources).
 - Layout is tuned for desktop widths; narrow windows stack and scroll.
 - No `/combined` path (the Console server would 404); the bookmark uses a client-side hash.
 - Peak badge is DeepSeek-only, top-5 by cost, with a static Mon–Fri UTC 01–04 / 06–10 schedule.
