@@ -1194,7 +1194,11 @@
   function tabBar() {
     const anchors = Array.from(document.querySelectorAll('a'));
     const activity = anchors.find((a) => (a.textContent || '').trim() === 'Activity' && /\/console\/org_[^/]+\/activity/.test(a.getAttribute('href') || ''));
-    return activity ? activity.parentElement : null;
+    if (activity) return activity.parentElement;
+    // New Console UI: left sidebar nav (Home / Go subscription / Usage / ...)
+    // instead of the old top tab bar with Activity.
+    const usage = anchors.find((a) => (a.textContent || '').trim() === 'Usage' && /\/console\/org_[^/]+\/usage\/me/.test(a.getAttribute('href') || ''));
+    return usage ? usage.parentElement : null;
   }
 
   function deactivateSiblings() {
@@ -1203,6 +1207,9 @@
     for (const a of Array.from(bar.querySelectorAll('a[aria-current="page"]'))) {
       if (a === state.tab) continue;
       a.setAttribute('data-ocq-was-current', '1');
+      // New sidebar marks the active link with classes, not aria-current
+      // alone, so tag it for the CSS override that un-highlights it.
+      if (bar.tagName === 'NAV') a.setAttribute('data-ocq-was-current-nav', '1');
       a.removeAttribute('aria-current');
       a.setAttribute('data-variant', 'ghost-muted');
     }
@@ -1212,6 +1219,7 @@
     const sameRoute = state.openedHref === (location.pathname + location.search);
     for (const a of Array.from(document.querySelectorAll('a[data-ocq-was-current]'))) {
       a.removeAttribute('data-ocq-was-current');
+      a.removeAttribute('data-ocq-was-current-nav');
       if (sameRoute) {
         a.setAttribute('aria-current', 'page');
         a.setAttribute('data-variant', 'ghost');
@@ -1260,18 +1268,32 @@
     if (!bar) return;
     let tab = bar.querySelector('[data-ocq-tab]');
     if (!tab) {
-      const template = Array.from(bar.querySelectorAll('a')).find((a) => (a.textContent || '').trim() === 'Go') || bar.querySelector('a');
+      const barLinks = Array.from(bar.querySelectorAll('a'));
+      const template =
+        barLinks.find((a) => (a.textContent || '').trim() === 'Go') ||
+        barLinks.find((a) => (a.textContent || '').trim() === 'Usage') ||
+        barLinks.find((a) => (a.textContent || '').trim() === 'Go subscription') ||
+        bar.querySelector('a');
       if (!template) return;
+      const templateText = (template.textContent || '').trim();
       tab = template.cloneNode(true);
       tab.setAttribute('data-ocq-tab', '');
+      if (bar.tagName === 'NAV') tab.setAttribute('data-ocq-nav', 'sidebar');
       tab.removeAttribute('href');
       tab.removeAttribute('link');
       tab.removeAttribute('data-funnel');
       tab.removeAttribute('aria-current');
       tab.setAttribute('data-variant', 'ghost-muted');
       tab.style.cursor = 'pointer';
-      const span = tab.querySelector('span');
-      if (span) span.textContent = 'Combined';
+      // Sidebar links are [icon span][label span]; the old top tabs had a
+      // single label span. Replace the span holding the template label,
+      // not simply the first span (that would erase the icon).
+      const spans = Array.from(tab.querySelectorAll('span'));
+      const labelSpan =
+        spans.find((s) => (s.textContent || '').trim() === templateText) ||
+        spans.find((s) => (s.textContent || '').trim()) ||
+        spans[spans.length - 1];
+      if (labelSpan) labelSpan.textContent = 'Combined';
       else tab.textContent = 'Combined';
       tab.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1280,7 +1302,9 @@
         else openPanel();
       }, true);
       const activity = Array.from(bar.querySelectorAll('a')).find((a) => (a.textContent || '').trim() === 'Activity');
+      const usage = Array.from(bar.querySelectorAll('a')).find((a) => (a.textContent || '').trim() === 'Usage');
       if (activity) activity.after(tab);
+      else if (usage) usage.after(tab);
       else bar.append(tab);
     }
     state.tab = tab;

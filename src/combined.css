@@ -243,6 +243,24 @@
 html.ocq-lock,
 body.ocq-lock { overflow: hidden !important; }
 
+/* New Console sidebar nav: the cloned Combined item needs its own active
+   highlight (the sidebar's active style is class-based), and the real nav
+   link deactivated for Combined must be un-highlighted the same way. */
+a[data-ocq-tab][data-ocq-nav="sidebar"][aria-current="page"] {
+  background-color: var(--console-nav-hover, rgba(128, 128, 128, 0.18)) !important;
+  color: var(--v2-text-text-base, #fafafa) !important;
+}
+a[data-ocq-tab][data-ocq-nav="sidebar"][aria-current="page"] > span:first-child {
+  color: var(--v2-icon-icon-base, inherit) !important;
+}
+a[data-ocq-was-current-nav] {
+  background-color: transparent !important;
+  color: var(--v2-text-text-muted, #a3a3a3) !important;
+}
+a[data-ocq-was-current-nav] > span:first-child {
+  color: var(--v2-icon-icon-muted, inherit) !important;
+}
+
 #ocq-combined .ocq-card { overflow: hidden; }
 #ocq-combined .ocq-peak-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
 #ocq-combined .ocq-pill { border-radius: 99px; padding: 2px 9px; font-size: 12px; border: 1px solid var(--ocq-border); white-space: nowrap; }

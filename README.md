@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.11.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.12.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -34,7 +34,7 @@ Chrome has no signed-file flow: load the folder in Developer mode, or publish to
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Enable **Developer mode**.
 4. **Load unpacked** → select `dist/chrome/`.
-5. Open <https://opencode.ai/console>, log in, and click **Combined** next to Activity.
+5. Open <https://opencode.ai/console>, log in, and click **Combined** in the left sidebar, below **Usage**.
 
 After editing, rebuild and click the reload icon on the extension card.
 
@@ -173,7 +173,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 
 ## Version
 
-`0.1.11` — fixed render crash; Cycle Hourly restored (Auto uses last 48 hours).
+`0.1.12` — new Console sidebar UI support; Combined item below Usage in the left nav.
 
 `0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 
