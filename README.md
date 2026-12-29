@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.12.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.13.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -122,7 +122,7 @@ All calls are same-origin to `https://opencode.ai` with `x-org-id` from the Cons
 | `GET /console/api/usage/models` | model table and the top-5 DeepSeek check |
 | `GET /console/api/request-logs` | Logs |
 
-Cycle Hourly requests 24h `bucket=hour` windows starting at the exact `access.startsAt` (via `loadCycle`) and merges them, so pre-reset usage is excluded; if a window fails, the chart subtitle is marked "first day includes pre-reset hours". Cycle Daily uses one full-range `bucket=day` query instead: because a date query includes the whole reset day, the first bar is corrected against `/activity/go`, and models used only before the exact reset (first-day totals exactly equal full-cycle totals) are dropped from the model table and totals. The 30d view is date-based with no correction.
+Cycle Hourly requests 24h `bucket=hour` windows starting at the exact `access.startsAt` (via `loadCycle`) and merges them, so pre-reset usage is excluded; if a window fails, the chart subtitle is marked "first day includes pre-reset hours". Cycle Daily uses one full-range `bucket=day` query instead: because a date query includes the whole reset day, the first bar is corrected against `/activity/go`, and models used only before the exact reset (first-day totals exactly equal full-cycle totals) are dropped from the model table and totals. On the reset day itself the date range is a single day, so the windowed cycle data (anchored at the exact `startsAt`) is used for the model table and totals instead. The 30d view is date-based with no correction.
 
 ## Units
 
@@ -173,7 +173,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 
 ## Version
 
-`0.1.12` — new Console sidebar UI support; Combined item below Usage in the left nav.
+`0.1.13` — fix empty model table and inflated totals on the Go cycle reset day.
 
 `0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 

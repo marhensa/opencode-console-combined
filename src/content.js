@@ -473,7 +473,7 @@
       const toStr = now.toISOString().slice(0, 10);
       const q = 'range=30d&from=' + fromStr + '&to=' + toStr +
         (userId ? '&userId=' + encodeURIComponent(userId) : '') + '&includeLegacyKeys=true';
-      const [activity, summary, daily, models, logs] = await Promise.all([
+      let [activity, summary, daily, models, logs] = await Promise.all([
         safe(api('/console/api/activity/go')),
         // Keep totals on the same date-range query as usage/models so the
         // cards and the per-model table agree (the 24h windows undercount).
@@ -491,8 +491,10 @@
       ]);
       // The date-range query includes the whole reset day, so a model used
       // only BEFORE the exact reset time (e.g. GLM-5.3 on Nov 29) leaks in.
-      // Drop models whose totals are entirely from that first day.
-      if (scope === 'cycle' && cycleStart && models && Array.isArray(models.items)) {
+      // Drop models whose totals are entirely from that first day. Skipped
+      // when the range is a single day (reset day): the two queries are
+      // then identical and this would drop every model — see below.
+      if (scope === 'cycle' && cycleStart && fromStr !== toStr && models && Array.isArray(models.items)) {
         const firstQ = 'range=30d&from=' + fromStr + '&to=' + fromStr +
           (userId ? '&userId=' + encodeURIComponent(userId) : '') + '&includeLegacyKeys=true';
         const firstModels = await safe(api('/console/api/usage/models?' + firstQ + '&page=1&pageSize=50&costOrder=desc'));
@@ -503,6 +505,14 @@
             return !(f && String(f.totalCostMicroCents) === String(m.totalCostMicroCents) && String(f.totalRequests) === String(m.totalRequests));
           });
         }
+      }
+      // Reset day (single-day range): the date-range queries cover the
+      // whole day including pre-reset usage, and the equality filter above
+      // cannot run. The windowed cycleData is anchored at the exact
+      // startsAt, so use its models/summary for the table and totals.
+      if (scope === 'cycle' && cycleStart && fromStr === toStr && cycleData && cycleData.summary && cycleData.models && Array.isArray(cycleData.models.items)) {
+        models = cycleData.models;
+        summary = cycleData.summary;
       }
 
       state.data = {
