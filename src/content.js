@@ -471,6 +471,10 @@
       const from = scope === 'cycle' && cycleStart ? cycleStart : new Date(Date.now() - 29 * 86400000);
       const fromStr = from.toISOString().slice(0, 10);
       const toStr = now.toISOString().slice(0, 10);
+      // loadCycle uses a single exact window for the first 24.5h; its
+      // models/summary are post-reset exact at any hour in that span,
+      // including the UTC day after the reset date.
+      const singleWindowCycle = scope === 'cycle' && !!cycleStart && (Date.now() - cycleStart.getTime()) <= 24.5 * 3600 * 1000;
       const q = 'range=30d&from=' + fromStr + '&to=' + toStr +
         (userId ? '&userId=' + encodeURIComponent(userId) : '') + '&includeLegacyKeys=true';
       let [activity, summary, daily, models, logs] = await Promise.all([
@@ -493,24 +497,33 @@
       // only BEFORE the exact reset time (e.g. GLM-5.3 on Nov 29) leaks in.
       // Drop models whose totals are entirely from that first day. Skipped
       // when the range is a single day (reset day): the two queries are
-      // then identical and this would drop every model — see below.
-      if (scope === 'cycle' && cycleStart && fromStr !== toStr && models && Array.isArray(models.items)) {
+      // then identical and this would drop every model — see below. Also
+      // skipped in the single-window phase, where cycleData replaces the
+      // date-range models entirely.
+      if (scope === 'cycle' && cycleStart && fromStr !== toStr && !singleWindowCycle && models && Array.isArray(models.items)) {
         const firstQ = 'range=30d&from=' + fromStr + '&to=' + fromStr +
           (userId ? '&userId=' + encodeURIComponent(userId) : '') + '&includeLegacyKeys=true';
         const firstModels = await safe(api('/console/api/usage/models?' + firstQ + '&page=1&pageSize=50&costOrder=desc'));
         if (firstModels && Array.isArray(firstModels.items)) {
           const firstByModel = new Map(firstModels.items.map((m) => [m.model, m]));
+          // Models seen by the exact post-reset window (since=startsAt).
+          // A model used post-reset on day 1 and never since also has
+          // first-day totals equal to its full-cycle totals, so equality
+          // alone would wrongly drop it (e.g. Muse on Dec 30).
+          const windowModelSet = new Set(cycleData && cycleData.models && Array.isArray(cycleData.models.items) ? cycleData.models.items.map((m) => m.model) : []);
           models.items = models.items.filter((m) => {
             const f = firstByModel.get(m.model);
-            return !(f && String(f.totalCostMicroCents) === String(m.totalCostMicroCents) && String(f.totalRequests) === String(m.totalRequests));
+            const day1Only = f && String(f.totalCostMicroCents) === String(m.totalCostMicroCents) && String(f.totalRequests) === String(m.totalRequests);
+            return !(day1Only && !windowModelSet.has(m.model));
           });
         }
       }
-      // Reset day (single-day range): the date-range queries cover the
-      // whole day including pre-reset usage, and the equality filter above
-      // cannot run. The windowed cycleData is anchored at the exact
-      // startsAt, so use its models/summary for the table and totals.
-      if (scope === 'cycle' && cycleStart && fromStr === toStr && cycleData && cycleData.summary && cycleData.models && Array.isArray(cycleData.models.items)) {
+      // Reset day / single-window phase: the date-range queries cover the
+      // whole reset day including pre-reset usage, and the equality filter
+      // above cannot distinguish post-reset day-1 usage. The windowed
+      // cycleData is anchored at the exact startsAt, so use its
+      // models/summary for the table and totals.
+      if (scope === 'cycle' && cycleStart && (fromStr === toStr || singleWindowCycle) && cycleData && cycleData.summary && cycleData.models && Array.isArray(cycleData.models.items)) {
         models = cycleData.models;
         summary = cycleData.summary;
       }

@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.14.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.15.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -122,7 +122,7 @@ All calls are same-origin to `https://opencode.ai` with `x-org-id` from the Cons
 | `GET /console/api/usage/models` | model table and the top-5 DeepSeek check |
 | `GET /console/api/request-logs` | Logs |
 
-Cycle Hourly requests 24h `bucket=hour` windows starting at the exact `access.startsAt` (via `loadCycle`) and merges them, so pre-reset usage is excluded; if a window fails, the chart subtitle is marked "first day includes pre-reset hours". Cycle Daily uses one full-range `bucket=day` query instead: because a date query includes the whole reset day, the first bar is corrected against `/activity/go`, and models used only before the exact reset (first-day totals exactly equal full-cycle totals) are dropped from the model table and totals. On the reset day itself the date range is a single day, so the windowed cycle data (anchored at the exact `startsAt`) is used for the model table and totals instead. The 30d view is date-based with no correction.
+Cycle Hourly requests 24h `bucket=hour` windows starting at the exact `access.startsAt` (via `loadCycle`) and merges them, so pre-reset usage is excluded; if a window fails, the chart subtitle is marked "first day includes pre-reset hours". Cycle Daily uses one full-range `bucket=day` query instead: because a date query includes the whole reset day, the first bar is corrected against `/activity/go`, and models used only before the exact reset (first-day totals exactly equal full-cycle totals, and absent from the exact post-reset window) are dropped from the model table and totals — a model used post-reset on day 1 but never since is kept. During the first 24.5 hours of a cycle (including the reset day, when the date range is a single day) the windowed cycle data anchored at the exact `startsAt` is used for the model table and totals instead. The 30d view is date-based with no correction.
 
 ## Units
 
@@ -173,7 +173,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 
 ## Version
 
-`0.1.14` — fix Combined item placement for the restructured Console sidebar (items wrapped in row containers).
+`0.1.15` — fix models used post-reset on day 1 being dropped from the table/totals in the first days of a cycle.
 
 `0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 
