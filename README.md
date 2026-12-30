@@ -23,7 +23,7 @@ sha256sum -c SHA256SUMS        # Linux / macOS
 ```
 
 ```powershell
-Get-FileHash .\opencode-console-combined-0.1.13.xpi -Algorithm SHA256   # Windows
+Get-FileHash .\opencode-console-combined-0.1.14.xpi -Algorithm SHA256   # Windows
 ```
 
 ### Chrome / Edge
@@ -173,7 +173,7 @@ Not supported in current dev builds: Rune accepts the install UI but its CEF eng
 
 ## Version
 
-`0.1.13` — fix empty model table and inflated totals on the Go cycle reset day.
+`0.1.14` — fix Combined item placement for the restructured Console sidebar (items wrapped in row containers).
 
 `0.1.1` — hourly chart window and axis cleanup; Go renewal timestamp.
 

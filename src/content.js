@@ -1206,9 +1206,11 @@
     const activity = anchors.find((a) => (a.textContent || '').trim() === 'Activity' && /\/console\/org_[^/]+\/activity/.test(a.getAttribute('href') || ''));
     if (activity) return activity.parentElement;
     // New Console UI: left sidebar nav (Home / Go subscription / Usage / ...)
-    // instead of the old top tab bar with Activity.
+    // instead of the old top tab bar with Activity. Sidebar items are each
+    // wrapped in a row DIV inside the NAV; return the NAV itself, not the
+    // wrapper, or the tab ends up beside Usage instead of below it.
     const usage = anchors.find((a) => (a.textContent || '').trim() === 'Usage' && /\/console\/org_[^/]+\/usage\/me/.test(a.getAttribute('href') || ''));
-    return usage ? usage.parentElement : null;
+    return usage ? (usage.closest('nav') || usage.parentElement) : null;
   }
 
   function deactivateSiblings() {
@@ -1314,7 +1316,11 @@
       const activity = Array.from(bar.querySelectorAll('a')).find((a) => (a.textContent || '').trim() === 'Activity');
       const usage = Array.from(bar.querySelectorAll('a')).find((a) => (a.textContent || '').trim() === 'Usage');
       if (activity) activity.after(tab);
-      else if (usage) usage.after(tab);
+      else if (usage) {
+        // Insert after Usage's wrapper row in the NAV, not inside it.
+        const wrap = usage.parentElement;
+        (wrap && wrap !== bar && bar.contains(wrap) ? wrap : usage).after(tab);
+      }
       else bar.append(tab);
     }
     state.tab = tab;
